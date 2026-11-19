@@ -2,10 +2,9 @@
 
 **[Open the dashboard →](https://sudarshan006.github.io/gulf-county-flood-hurricane-risk/)**
 
-Pick any county in the lower 48 and see the live 4-day weather forecast, any
-National Weather Service warning in force right now, and — across the Gulf
-Coast, where the models are trained and validated — modelled flood and
-hurricane risk for a given day alongside the flood episodes and cyclone passes
+Pick any county on the Gulf Coast and see the live 4-day weather forecast, any
+National Weather Service warning in force right now, modelled flood and
+hurricane risk for a given day, and the flood episodes and cyclone passes
 actually on record for it.
 
 The full training write-up is
@@ -197,14 +196,15 @@ days in four. Both beat the base rate substantially and neither is a siren.
 
 | | Counties |
 |---|---|
-| Drawn on the map | 3,109 (all of the lower 48) |
+| Drawn on the map | 534 (AL, FL, LA, MS, TX) |
 | Risk modelled | 356 |
-| Live weather + NWS warnings | 3,109 |
+| Live weather + NWS warnings | 534 |
 
-Risk modelling is restricted to the five Gulf states, and within them to
-counties with a rainfall station in the source data. Every other county is
-drawn unshaded and says so when clicked. Weather and official warnings are
-queried per-county at the county's area-weighted centroid and work nationwide.
+The map covers the five Gulf states. Within them, risk modelling is further
+restricted to counties with a rainfall station in the source data; every other
+county is drawn unshaded and says so when clicked. Weather and official
+warnings are queried per-county at the county's area-weighted centroid, so
+they are available for all 534 drawn counties, modelled or not.
 
 ## Provenance
 
@@ -264,7 +264,7 @@ JSON rather than from the file.
 | `docs/index.html` | Page structure: controls, map, county detail panel, model card. GitHub Pages serves from `/docs`, so this directory *is* the site. |
 | `docs/app.js` | All behaviour: map drawing, county selection, risk bands, live weather and NWS alert fetches, event history, model card. Plain JavaScript, no framework. |
 | `docs/styles.css` | Styling and both colour themes. Every map colour is a CSS variable, so switching theme repaints without rebuilding geometry. |
-| `docs/data/geo.json` | 3,109 pre-projected county paths, 49 state outlines, names and centroids. Centroids are area-weighted on each county's largest ring, so the weather query point lands *inside* the county. |
+| `docs/data/geo.json` | 534 pre-projected county paths, 5 state outlines, names and centroids. Centroids are area-weighted on each county's largest ring, so the weather query point lands *inside* the county. |
 | `docs/data/meta.json` | Model metrics, risk bands, coverage, and the full county list flagged modelled / not modelled. |
 | `docs/data/history.json` | Model risk by date for the shipped windows. What the map shades in Past-events mode. |
 | `docs/data/events.json` | Recorded flood episodes and cyclone passes per county, each paired with what the models said on the three days before onset. |
@@ -338,9 +338,9 @@ panel would quietly score every county against the wrong normal.
   models give back when a whole state is removed from training. This run did
   not repeat it, so nothing here supports a claim about counties outside the
   Gulf Coast. This is the clearest gap.
-- **356 of 3,109 counties are modelled.** Training is restricted to the five
-  Gulf states and, within them, to counties with a rainfall station in the
-  source data.
+- **356 of the 534 drawn counties are modelled.** Training is restricted to
+  the five Gulf states and, within them, to counties with a rainfall station in
+  the source data.
 - **The rainfall record has holes.** The panel spans 9,645 calendar days and
   the median county has 9,595, but the worst has 3,702 and 28 counties fall
   below 80%. Events whose three-day lead-up falls entirely in a gap have no
