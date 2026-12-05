@@ -15,6 +15,10 @@ const HAZ_LABEL = { flood: "Flood", storm: "Hurricane / tropical storm" };
 // live/history payload itself, so the map follows the data rather than this set.
 const MODELLED_STATES = new Set(["AL", "FL", "LA", "MS", "TX"]);
 const LEADS = [1, 2, 3];
+// How often an open page re-reads live.json. The job that writes it runs once
+// a day, so this only has to be short against a viewing session, not against
+// the publishing cadence.
+const LIVE_TTL = 9e5;
 
 const el = (id) => document.getElementById(id);
 const pct = (x, d = 2) => (100 * x).toFixed(d) + "%";
@@ -1186,6 +1190,14 @@ function wire() {
     if (S.fips) loadAlerts(S.fips, true);
     loadScoreboard();
   }, ALERT_TTL);
+
+  setInterval(refreshLive, LIVE_TTL);
+  // Timers do not fire on a sleeping machine, and a laptop reopened in the
+  // morning is the case that matters most, so the tab regaining focus is also
+  // treated as a reason to re-read the forecast.
+  document.addEventListener("visibilitychange", () => {
+    if (!document.hidden) refreshLive();
+  });
 }
 
 /* Grouped by state rather than by panel membership. Every mapped county is
@@ -1220,12 +1232,33 @@ function initTheme() {
     b.addEventListener("click", () => apply(b.dataset.setTheme)));
 }
 
+const get = async (f) => {
+  const r = await fetch(f, { cache: "no-cache" });
+  if (!r.ok) throw new Error(`${f}: ${r.status}`);
+  return r.json();
+};
+
+/* The daily job rewrites live.json under a page that may have been open since
+ * before it ran, so the forecast has to be re-read rather than only fetched at
+ * boot -- otherwise the map keeps showing whichever day the tab was opened on
+ * while the "h old" stamp beside it climbs. A failed poll leaves the payload
+ * that is already on screen alone: last night's forecast beats an error. */
+async function refreshLive() {
+  let next;
+  try {
+    next = await get("data/live.json");
+  } catch {
+    return;
+  }
+  if (!next.days || next.generated === S.live.generated) return;
+  S.live = next;
+  // The new window may not contain the day being viewed; snap() moves to the
+  // nearest one it does have, and only in live mode, so a history date stands.
+  if (S.mode === "live") S.date = snap(S.date);
+  render();
+}
+
 async function boot() {
-  const get = async (f) => {
-    const r = await fetch(f, { cache: "no-cache" });
-    if (!r.ok) throw new Error(`${f}: ${r.status}`);
-    return r.json();
-  };
   [S.geo, S.meta, S.events, S.hist, S.live] = await Promise.all([
     get("data/geo.json"), get("data/meta.json"), get("data/events.json"),
     get("data/history.json"), get("data/live.json"),
